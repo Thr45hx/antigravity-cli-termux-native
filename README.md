@@ -23,7 +23,7 @@ Asked how it's running, Antigravity inspects its own launcher on-device (Android
 
 ## Requirements
 
-- Termux on **aarch64 / arm64**
+- Termux on **aarch64 / arm64** from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app/releases). The Google Play version doesn't work yet: its package source has no glibc
 - Internet on first run
 - `clang` (installed automatically — used once to build the tiny DNS shim)
 

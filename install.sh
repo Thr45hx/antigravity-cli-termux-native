@@ -29,6 +29,13 @@ RAW="https://raw.githubusercontent.com/Thr45hx/antigravity-cli-termux-native/mai
 [ -d "$PREFIX" ] || die "Not a Termux environment."
 case "$(uname -m)" in aarch64|arm64) ;; *) die "arm64/aarch64 only (found $(uname -m)).";; esac
 
+# Termux from Google Play installs from termux.net, which has no glibc packages.
+play=0; case "${TERMUX_VERSION:-}" in googleplay*) play=1;; esac
+if grep -qsE '^[^#]*://termux\.net' "$PREFIX/etc/apt/sources.list" "$PREFIX"/etc/apt/sources.list.d/*; then play=1; fi
+if [ "$play" = 1 ]; then die "this is Termux from Google Play (or a very old Termux). Its package source, termux.net, has no glibc, and this port needs glibc.
+  Use Termux from https://f-droid.org/packages/com.termux/ or https://github.com/termux/termux-app/releases
+  You have to uninstall the Google Play version first. That deletes everything in your Termux home folder, so back it up."; fi
+
 SRC="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
 need=0; for f in launcher.sh fix-align.py fix_resolv.c; do [ -f "$SRC/$f" ] || need=1; done
 if [ "$need" = 1 ]; then
@@ -43,7 +50,11 @@ pkg install -y python clang curl ca-certificates >/dev/null || die "pkg install 
 
 if [ ! -f "$GLD" ]; then
   say "Enabling the Termux glibc repo + runtime…"
-  pkg install -y glibc-repo >/dev/null || die "glibc-repo failed."
+  pkg install -y glibc-repo >/dev/null || {
+    say "glibc-repo not found. Refreshing the package lists and trying once more…"
+    pkg update -y || true
+    pkg install -y glibc-repo >/dev/null || die "glibc-repo still not found. Run termux-change-repo, pick another mirror, then run this again."
+  }
   pkg update -y >/dev/null 2>&1 || true
   pkg install -y glibc >/dev/null || die "glibc install failed."
 fi
